@@ -1,1 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0a08">
+<link rel="preconnect" href="https://iptv-org.github.io" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+<title>MATONDO BAMBA ESPÉRANCE TV NET</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+<div id="welcome" class="full"><div class="box">
+  <img class="big" data-ph="1" alt="">
+  <h1 style="color:var(--acc);margin:14px 0 4px">Bienvenue</h1><p class="mu" style="letter-spacing:4px;margin:0 0 26px">MBE TV</p>
+  <button class="gold" style="width:100%;padding:15px;font-size:16px" onclick="enter()">Ouvrir ▶</button>
+</div></div>
+
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M8 2l4 4 4-4M10 10l5 3-5 3z"/></svg><span>MATONDO BAMBA<br>ESPÉRANCE TV NET</span></div>
+  <div style="display:flex;align-items:center;gap:8px"><button class="btn" style="padding:6px 11px" onclick="go('pl')">➕</button><span class="live">● <span data-i="live">EN DIRECT</span></span></div>
+</header>
+
+<div id="v-home" class="page show" style="padding:0">
+  <section class="hero">
+    <h1 data-i="welcome">La télé, la radio et le sport au même endroit</h1>
+    <p>Simple, rapide et gratuit pour commencer.</p>
+    <input id="search" data-ph="search" placeholder="🔍 Rechercher une chaîne..." oninput="render()">
+  </section>
+<div class="stories" id="stories"></div>
+    <div class="chips" id="cats"></div>
+  <div style="padding:0 16px"><h2 id="heading" style="margin:6px 0 12px"></h2>
+  <div class="channels" id="channels"><p>Chargement des chaînes...</p></div>
+  <p class="notice">Chaînes publiques de la liste iptv-org. Certaines peuvent être indisponibles.</p></div>
+</div>
+
+<div id="v-radio" class="page">
+  <h2 data-i="radio">📻 Radios gratuites</h2>
+  <input id="rq" placeholder="🔍 Chercher une radio (Okapi, Top Congo...)" onkeydown="if(event.key==='Enter')loadRadios(this.value)">
+  <div class="chips" style="padding:8px 0"><button onclick="loadRadios('')">🇨🇩 RDC</button><button onclick="loadRadios('Okapi')">Okapi</button><button onclick="loadRadios('Top Congo')">Top Congo</button><button onclick="loadRadios('RFI')">RFI</button></div>
+  <div id="rl"></div>
+</div>
+
+<div id="v-fav" class="page"><h2 data-i="fav">⭐ Favoris</h2><div class="channels" id="favs"></div><h2 style="margin-top:22px">🕘 Récemment regardées</h2><div class="channels" id="hist"></div></div>
+
+<div id="v-mtv" class="page"><h2 class="serif">🎬 Mathy TV</h2>
+  <p class="mu">Mes vidéos YouTube, Facebook et TikTok : regardez-les ici, gratuitement.</p>
+  <div class="chips" style="padding:0" id="mt-f"><button class="on" onclick="mtF('all')">Tout</button><button onclick="mtF('yt')">YouTube</button><button onclick="mtF('fb')">Facebook</button><button onclick="mtF('tt')">TikTok</button></div>
+  <div class="channels" id="mt-l" style="margin-top:12px"></div>
+  <p class="notice">Si une vidéo ne s'ouvre pas ici, touchez « Ouvrir » pour la regarder sur sa plateforme d'origine.</p></div>
+<div id="vm" class="full" style="display:none;z-index:50;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="vm-t" class="serif" style="flex:1"></b><button class="btn red" onclick="mtClose()">✖ Fermer</button></div><div id="vm-b" style="margin:12px 0"></div><a id="vm-o" class="gold" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener">↗ Ouvrir sur la plateforme d'origine</a></div>
+
+<div id="v-pl" class="page"><h2 class="serif">➕ Ajouter une playlist</h2>
+  <div class="ctl"><button class="btn" onclick="plTab('url')">🔗 URL</button><button class="btn" onclick="plTab('file')">📄 Fichier</button></div>
+  <input id="pl-n" placeholder="Nom de la playlist">
+  <div id="pl-u"><input id="pl-url" placeholder="Ex. : https://url.com/liste.m3u"><a class="mu" style="color:var(--acc)" onclick="$('pl-h').style.display='block'">Vous ne trouvez pas l'URL de la playlist ?</a></div>
+  <div id="pl-f" style="display:none"><input id="pl-file" type="file" accept=".m3u,.m3u8,.txt"></div>
+  <button class="gold fw" onclick="addPl()">Ajouter la playlist</button>
+  <p id="pl-m" class="notice"></p>
+  <div id="pl-h" style="display:none" class="mu"><p>Une playlist (.m3u) est une liste de chaînes. Listes publiques et autorisées :</p>
+    <p>✅ Free-TV est déjà intégrée : voir le menu « Free-TV » sur l'accueil.</p></div>
+  <h3 class="serif" style="margin-top:20px">Mes playlists</h3><div id="pl-l"></div>
+  <p class="notice">Ajoutez uniquement des listes et des flux autorisés. MBE TV ne fournit aucun flux et n'est pas responsable du contenu des listes ajoutées. Seuls les liens https sont lus.</p></div>
+
+<div id="v-set" class="page">
+  <h2 data-i="set">⚙️ Compte et paramètres</h2>
+  
+  <details open><summary>📺 Mes chaînes</summary><div id="sp"></div></details>
+  
+  <details><summary>🌍 Langues</summary><div>
+    <select id="lang" onchange="S.lang=this.value;save();applyLang()">
+      <option value="fr">Français</option><option value="en">English</option><option value="sw">Kiswahili</option>
+      <option value="pt">Português</option><option value="es">Español</option><option value="ar">العربية</option><option value="zh">中文</option>
+    </select></div></details>
+  <details><summary>🎨 Apparence et couleurs</summary><div class="sw" id="themes"></div></details>
+  <details><summary>🖼️ Fonds d'écran</summary><div>
+    <input type="file" accept="image/*" onchange="setWall(this)">
+    <button class="btn" onclick="wallFounder()">Photo de la fondatrice</button>
+    <button class="btn red" onclick="wallClear()">Supprimer</button></div></details>
+  <details><summary>📱 Orientation</summary><div>
+    <button class="btn" onclick="orient('portrait')">Portrait</button>
+    <button class="btn" onclick="orient('landscape')">Paysage</button>
+    <p class="notice" id="omsg">L'écran s'adapte automatiquement.</p></div></details>
+  <details><summary>🗺️ Région et pays</summary><div>
+    <select id="region" onchange="S.region=this.value;save();loadChannels()">
+      <option value="fra">Chaînes en français (par défaut)</option>
+      <option value="cd">RDC 🇨🇩</option><option value="cg">Congo-Brazzaville</option><option value="cm">Cameroun</option>
+      <option value="ci">Côte d'Ivoire</option><option value="sn">Sénégal</option><option value="fr">France</option>
+      <option value="be">Belgique</option><option value="ca">Canada</option><option value="cn">Chine</option>
+    </select>
+    <p class="notice">Seules les chaînes autorisées et disponibles chez les diffuseurs sont affichées.</p></div></details>
+  <details><summary>📶 Économiseur de données</summary><div>
+    <label><input type="checkbox" id="save" onchange="S.save=this.checked;save()"> Mode économie de données</label>
+    <select id="q" onchange="S.q=this.value;save()"><option value="low">Qualité faible</option><option value="mid">Qualité moyenne</option><option value="high">Qualité élevée</option></select>
+    <label><input type="checkbox" id="auto" onchange="S.auto=this.checked;save()"> Lecture automatique</label></div></details>
+  <details><summary>⏺️ Enregistrement</summary><div><p>À venir : enregistrement des radios et vidéos quand le diffuseur et les droits le permettent.</p></div></details>
+  <details><summary>📤 Partager MBE TV</summary><div>
+    <button class="btn fw" onclick="shareApp()">📤 Partager MATONDO BAMBA ESPÉRANCE TV NET</button>
+    <button class="btn fw" onclick="copyApp()">🔗 Copier le lien de la plateforme</button>
+    <p class="notice">Le menu de partage de votre téléphone s'ouvre : vous choisissez WhatsApp, Facebook, Messenger, Telegram, TikTok, Gmail, SMS, Bluetooth ou une autre application.</p></div></details>
+  <details><summary>❓ Poser une question</summary><div>
+    <textarea id="qt" rows="4" placeholder="Écrivez votre question..."></textarea>
+    <button class="btn" onclick="askQ()">Envoyer par e-mail</button></div></details>
+  <details id="d-about"><summary>ℹ️ À propos</summary><div class="about">
+  <img data-ph="1" alt="Matondo Bamba Espérance" style="width:100%;border-radius:16px">
+  <h2 style="color:var(--acc);margin:14px 0 2px">Matondo Bamba Espérance 🇨🇩</h2>
+  <div class="q">Regarder. Écouter. Apprendre.</div>
+  <p>Je m'appelle Matondo Bamba Espérance. Je suis originaire du Kongo Central, en République démocratique du Congo. Je suis étudiante à l'Université Joseph Kasa-Vubu (UKV), dans la Faculté des sciences informatiques.</p>
+  <p>Je suis la fondatrice de MATONDO BAMBA ESPÉRANCE TV NET. À travers ce projet, je souhaite faciliter l'accès aux chaînes de télévision, aux radios, aux informations, au sport, à l'éducation et aux contenus culturels.</p>
+  <p>Mon ambition est de mettre à la disposition du public une plateforme moderne, accessible et facile à utiliser.</p>
+    <p>🎁 Cette application est gratuite pendant un an, jusqu'au 28 novembre 2027. Une mise à jour est prévue ensuite.</p>
+  <div class="links">
+    <a href="https://wa.me/243892909231" target="_blank" rel="noopener">💬 WhatsApp : +243 892909231</a>
+    <a href="https://www.facebook.com/profile.php?id=61583365053302" target="_blank" rel="noopener">📘 Facebook</a>
+    <a href="https://www.youtube.com/@Topesanabatoliyavie" target="_blank" rel="noopener">▶️ YouTube</a>
+    <a href="https://www.tiktok.com/@topesanabatoliyav0" target="_blank" rel="noopener">🎵 TikTok</a>
+  </div></div></details>
+  <button class="btn red fw" style="margin-top:16px;padding:15px" onclick="quitApp()">⏻ Quitter l'application</button>
+</div>
+
+<footer>© 2026 MATONDO BAMBA ESPÉRANCE TV NET</footer>
+
+<nav class="bot">
+  <button id="n-home" class="on" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span data-i="home">Accueil</span></button>
+  <button id="n-radio" onclick="go('radio')"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3zM7 5l10 4M9 14.5a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0"/></svg><span data-i="radio2">Radios</span></button>
+  <button id="n-mtv" onclick="go('mtv')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg><span>Mathy TV</span></button>
+  <button id="n-fav" onclick="go('fav')"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-i="fav2">Favoris</span></button>
+  <button id="n-set" onclick="go('set')"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14.3 3h-4l-.3 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.3 2.7h4l.3-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg><span data-i="set2">Paramètres</span></button>
+</nav>
+
+<div id="player">
+  <div class="ptopbar"><button class="pb" data-ic="back" onclick="closePlayer()" aria-label="Retour"></button><img id="plogo" alt=""><div class="pt"><b id="ptitle"></b><small id="ppos"></small></div></div>
+  <div id="pv" onclick="ctlTap(event)">
+    <video id="video" playsinline webkit-playsinline preload="auto"></video>
+    <div id="pload"><div class="pspin" id="psp"></div><div id="pst">Chargement de la chaîne…</div>
+      <div id="pbt" style="display:none"><button class="pbtn" onclick="retry()">🔄 Réessayer</button><button class="pbtn" onclick="step(1)">⏭ Suivante</button><button class="pbtn" onclick="closePlayer()">✖ Fermer</button></div></div>
+  </div>
+  <div id="pdock">
+    <div class="pmid"><button class="pb pbig" data-ic="prev" onclick="step(-1)" aria-label="Chaîne précédente"></button><button class="pb pbig" id="pplay" onclick="togglePlay()" aria-label="Lecture"></button><button class="pb pbig" data-ic="next" onclick="step(1)" aria-label="Chaîne suivante"></button></div>
+    <div class="prow"><button class="pb" id="pmute" onclick="muteT()" aria-label="Son"></button><input type="range" id="pvol" min="0" max="1" step="0.05" value="1" oninput="volSet(this.value)"></div>
+    <div class="pacts"><button class="pb" id="pfav" onclick="toggleFav(cur)" aria-label="Favori" title="Ajouter aux favoris">☆</button><button class="pb" data-ic="info" onclick="info()" aria-label="Informations" title="Informations chaîne"></button><button class="pb" data-ic="share" onclick="shareCh()" aria-label="Partager" title="Partager la chaîne"></button><button class="pb" data-ic="gear" onclick="qualT()" aria-label="Qualité" title="Qualité vidéo"></button><button class="pb" onclick="speedT()" aria-label="Vitesse" title="Vitesse de lecture">1×</button><button class="pb" onclick="pipT()" aria-label="Image dans image" title="Mini lecteur">▣</button><button class="pb" onclick="sleepT()" aria-label="Minuterie" title="Arrêt programmé">⏱</button><button class="pb" onclick="rotateT()" aria-label="Orientation" title="Orientation écran">↻</button><button class="pb" id="pfs" onclick="fsT()" aria-label="Plein écran" title="Plein écran"></button></div>
+    <div class="pmsg" id="msg"></div>
+    <div id="pin" onpointerdown="pinKeep()"></div>
+    <div id="pq"></div>
+  </div>
+</div>
+
+<div id="qz" class="full" style="display:none;flex-direction:column;z-index:45">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="mu" id="q-n"></span><button class="ghost" style="padding:9px 18px" onclick="skipQ()">Ignorer</button></div>
+  <div style="flex:1;display:flex;align-items:center"><div class="box l" style="margin:auto"><h2 class="serif" id="q-t" style="color:var(--acc)"></h2><div id="q-o"></div></div></div>
+  <button class="gold fw" id="q-b" onclick="nextQ()">Suivant</button>
+</div>
+
+<div id="net" style="display:none;position:fixed;top:0;left:0;right:0;z-index:70;background:#b71c1c;color:#fff;text-align:center;padding:7px;font-size:13px"></div>
+<div id="boot"><button class="ghost" style="position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;padding:8px 16px;z-index:2" onclick="skipBoot()">Passer ›</button><img data-ph="1" alt="" style="width:130px;height:130px;border-radius:50%;object-fit:cover;object-position:50% 28%;border:3px solid var(--acc);margin-bottom:20px"><div class="wl4"><i></i><i></i><i></i><i></i></div><h1>MBE TV</h1><div class="spin"></div><small style="color:var(--acc);margin-top:14px;letter-spacing:2px">MATONDO BAMBA ESPÉRANCE TV NET</small><p style="color:#aaa;margin-top:22px">Bienvenue, ouverture de votre espace…</p></div>
+
+<script src="app1.js"></script>
+<script src="app2.js"></script>
+</body>
+  </html>
