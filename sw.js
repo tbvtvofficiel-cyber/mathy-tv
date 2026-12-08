@@ -1,5 +1,4 @@
-// MBE TV : service worker (ouverture rapide et mode hors ligne partiel)
-const V = "mbe-v1";
+const V = "mbe-v2";
 const timeout = (p, ms) => new Promise((res, rej) => {
   const t = setTimeout(() => rej(new Error("lent")), ms);
   p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
@@ -22,7 +21,7 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === location.origin) {
     e.respondWith(
       timeout(fetch(r), 5000)
-        .then((x) => { const c = x.clone(); caches.open(V).then((ch) => ch.put(r, c)); return x; })
+        .then((x) => { if (x.ok) { const c = x.clone(); caches.open(V).then((ch) => ch.put(r, c)); } return x; })
         .catch(() => caches.match(r).then((m) => m || caches.match("./") || fetch(r)))
     );
     return;
