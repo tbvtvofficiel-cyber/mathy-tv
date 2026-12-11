@@ -1,4 +1,4 @@
-const V = "mbe-v2";
+const V = "mbe-v3";
 const timeout = (p, ms) => new Promise((res, rej) => {
   const t = setTimeout(() => rej(new Error("lent")), ms);
   p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
@@ -20,7 +20,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(r.url);
   if (u.origin === location.origin) {
     e.respondWith(
-      timeout(fetch(r), 5000)
+      timeout(fetch(r), 15000)
         .then((x) => { if (x.ok) { const c = x.clone(); caches.open(V).then((ch) => ch.put(r, c)); } return x; })
         .catch(() => caches.match(r).then((m) => m || caches.match("./") || fetch(r)))
     );
