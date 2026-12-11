@@ -3,11 +3,11 @@ function markBad(u){S.fl=S.fl||{};S.ft=S.ft||{};S.bad=S.bad||[];const n=Date.now
 function pruneBad(){const n=Date.now();S.ft=S.ft||{};S.bad=(S.bad||[]).filter(u=>n-(S.ft[u]||0)<48*3600e3);Object.keys(S.fl||{}).forEach(u=>{if(n-(S.ft[u]||0)>=48*3600e3)delete S.fl[u]});save()}
 /* Ordre d'affichage : chaînes qui marchent d'abord, inconnues ensuite, en panne à la fin */
 function vw(){
-  const ok=new Set(S.ok||[]),bad=new Set(S.bad||[]);
-  return list.map((c,i)=>({c,i})).filter(({c})=>flt(c)).map((x,n)=>({...x,n,r:ok.has(x.c.url)?0:(bad.has(x.c.url)||x.c.hid?2:1)})).sort((a,b)=>a.r-b.r||a.n-b.n);
+  const so=new Set(S.ok||[]),sb=new Set(S.bad||[]);
+  return list.map((c,i)=>({c,i})).filter(({c})=>flt(c)).map((x,n)=>({...x,n,r:rankOf(x.c,so,sb)})).sort((a,b)=>a.r-b.r||a.n-b.n);
 }
 async function loadChannels(){
-  pruneBad();SPW=false;WLD=false;AFS=null;AFSU=new Set();
+  const fp=loadFounder();pruneBad();SPW=false;WLD=false;AFS=null;AFSU=new Set();
   const FRA='https://iptv-org.github.io/iptv/languages/fra.m3u',FT='https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
   let fra=[],cd=[],ctr=[],ex=[],ft=[];
   const M=[['Sports'],['Action','Films','Séries','Novelas'],['Musique'],['Infos'],['Religion'],['Enfants','Dessins animés']],pr=new Set(((S.ans&&S.ans.fav)||[]).flatMap(i=>M[i]));
@@ -15,21 +15,21 @@ async function loadChannels(){
   const build=()=>{const seen=new Set();list=[...manualChannels,...so(fra),...so(cd),...so(ctr),...so(ex.flat()),...ft].sort((a,b)=>(a.geo?1:0)-(b.geo?1:0)).filter(c=>!seen.has(c.url)&&seen.add(c.url)).map(c=>(S.bad||[]).includes(c.url)?{...c,hid:true}:c)};
   const fraP=getM3U(FRA),others=Promise.all([getM3U('https://iptv-org.github.io/iptv/countries/cd.m3u','RDC 🇨🇩'),S.region!=='fra'?getM3U(`https://iptv-org.github.io/iptv/countries/${S.region}.m3u`):[],Promise.all(S.pl.map(p=>p.ch?p.ch:getM3U(p.u,p.n,true))),getM3U(FT,'Free-TV')]);
   $('channels').innerHTML='<p class="mu">⏳ Chargement des chaînes… (connexion lente : patientez, ça continue en arrière-plan)</p>';
-  fra=(await fraP).map(c=>({...c,lang:'Français'}));build();selected='Tous';buildCats();heading();stories();render();
+  fra=(await fraP).map(c=>({...c,lang:'Français'}));await Promise.race([fp,new Promise(r=>setTimeout(r,2500))]);build();selected='Tous';buildCats();heading();stories();render();
   {const qch=new URLSearchParams(location.search).get('ch');if(qch&&!window.CHD){window.CHD=1;$('search').value=qch;render()}}
   [cd,ctr,ex,ft]=await others;build();buildCats();stories();render();
   if(!list.length)$('channels').innerHTML='<p>Impossible de charger les chaînes (réseau trop faible).</p><button class="btn" onclick="loadChannels()">🔄 Réessayer</button>';
   scheduleCheck();
 }
 function buildCats(){
-  const cs=[...new Set(['Tous','Mathy TV','Canal+','Sport Afrique','Sport Monde','Monde entier',...list.map(c=>c.category).filter(c=>c!=='Sports')]),...(list.some(c=>c.hid)?['Cachées']:[])];
+  const cs=[...new Set(['Tous','Mathy TV','Sport Afrique','Sport Monde','Monde entier',...list.map(c=>c.category).filter(c=>c!=='Sports')])];
   $('cats').innerHTML=cs.map(c=>`<button class="${c===selected?'on':''}" onclick="pickCat(this.dataset.c)" data-c="${esc(c)}">${c==='Premium'?'⭐ ':''}${esc(c)}</button>`).join('');
 }
 function heading(){$('heading').textContent=selected==='Tous'?(T[S.lang]||T.fr).home:selected}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const img=(l,f)=>l&&l.startsWith('https://')?`<img src="${esc(l)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${f}'))">`:f;
 function stories(){
-  $('stories').innerHTML=list.map((c,i)=>({c,i})).filter(({c})=>!c.hid&&c.logo.startsWith('https://')).slice(0,14)
+  $('stories').innerHTML=list.map((c,i)=>({c,i})).filter(({c})=>!c.hid&&!ETAT.ko.has(hh(c.url))&&c.logo.startsWith('https://')).slice(0,14)
    .map(({c,i})=>`<div class="st" onclick="play(${i})"><div class="ring"><div>${img(c.logo,'📺')}</div></div><span>${esc(c.name)}</span></div>`).join('');
 }
 function card(c,i){
@@ -40,7 +40,7 @@ function card(c,i){
 let AFS=null,AFSU=new Set();
 function flt(c){const q=$('search').value.toLowerCase();
   if(selected==='Cachées')return !!c.hid&&c.name.toLowerCase().includes(q);
-  const ok=selected==='Tous'?c.category!=='Monde entier':(selected==='Canal+'?/canal\s?(\+|plus)/i.test(c.name):selected==='Sport Afrique'?(AFSU.has(c.url)||c.category==='Sport Afrique'):selected==='Sport Monde'?(c.category==='Sports'||c.category==='Sport Monde'):c.category===selected);
+  const ok=selected==='Tous'?c.category!=='Monde entier':(selected==='Sport Afrique'?(AFSU.has(c.url)||c.category==='Sport Afrique'):selected==='Sport Monde'?(c.category==='Sports'||c.category==='Sport Monde'):c.category===selected);
   return ok&&c.name.toLowerCase().includes(q)}
 async function loadAfSport(){
   if(AFS)return;AFS=[];
@@ -84,8 +84,10 @@ async function autoCheck(){
   const pl=()=>$('player').classList.contains('open')||!$('v-home').classList.contains('show')||document.hidden;
   if(CHK.busy||pl())return;
   const cx=navigator.connection;if(cx&&cx.saveData)return;
-  const ok=new Set(S.ok||[]),bad=new Set(S.bad||[]),sel=selected;
-  const todo=vw().filter(({c})=>/\.m3u8(\?|#|$)/i.test(c.url)&&!ok.has(c.url)&&!bad.has(c.url)&&!(S.fl&&S.fl[c.url])).slice(0,24);
+  const sel=selected;
+  let cand=vw().filter(({c,r})=>r===1&&/\.m3u8(\?|#|$)/i.test(c.url)&&!(S.fl&&S.fl[c.url]));
+  if(sel==='Tous'){const pri=['Dessins animés','Enfants','Films','Séries','Sports'],pr=cand.filter(x=>pri.includes(x.c.category)).slice(0,16);cand=[...pr,...cand.filter(x=>!pr.includes(x))]}
+  const todo=cand.slice(0,24);
   if(!todo.length)return;
   CHK.busy=true;
   try{
@@ -93,8 +95,8 @@ async function autoCheck(){
     if(window.Hls&&Hls.isSupported()){
       let i=0;
       const w=async()=>{while(i<todo.length&&selected===sel&&!pl()){
-        const c=todo[i++].c,g=await testCh(c.url,8000);
-        if(g)S.ok=[c.url,...(S.ok||[]).filter(x=>x!==c.url)].slice(0,500);else markBad(c.url)}};
+        const c=todo[i++].c,g=await testCh(c.url,12000);
+        if(g)S.ok=[c.url,...(S.ok||[]).filter(x=>x!==c.url)].slice(0,2500);else markBad(c.url)}};
       await Promise.all([w(),w(),w()]);
       save();
       if(selected===sel&&window.scrollY<300&&!pl())render();
@@ -112,14 +114,21 @@ async function pickCat(c){
 }
 function render(){
   const P=(t,h,b)=>`<div class="card" style="grid-column:1/-1;padding:16px"><h3>${t}</h3><p class="mu">${h}</p>${b}</div>`,B='style="display:inline-block;text-decoration:none;margin:2px 6px 2px 0" target="_blank" rel="noopener"';
-  let ex='';
+  let ex='';const V=vw();
   if(selected==='Tous')ex=P('🎬 Mathy TV','Mes vidéos YouTube, Facebook et TikTok, à regarder ici gratuitement.','<button class="btn" onclick="go(\'mtv\')">▶ Voir mes vidéos</button>');
-  if(selected==='Canal+')ex=P('Canal+',"Canal+ est une chaîne payante : elle ne peut pas être diffusée gratuitement ici. Pour la regarder légalement, utilisez le site ou l'application officiels.",`<a class="btn" ${B} href="https://www.canalplus.com/">Ouvrir Canal+ (officiel)</a>`);
   if(selected==='Sport Afrique')ex=P('⚽ Sport Afrique',"Les grands matchs (Real Madrid, Ligue des champions, grands championnats) sont diffusés en Afrique par des chaînes payantes : Canal+ Afrique, beIN SPORTS, SuperSport, DAZN. Ici : les chaînes sportives gratuites et les télévisions nationales africaines, qui diffusent parfois des matchs (équipes nationales, compétitions locales). Les flux changent : si une chaîne ne marche pas, essayez la suivante.",`<a class="btn" ${B} href="https://www.plus.fifa.com/">FIFA+ (officiel)</a><a class="btn" ${B} href="https://www.cafonline.com/">CAF (officiel)</a>`);
   if(selected==='Sport Monde')ex=P('🌍 Sport Monde',"Chaînes de sport gratuites du monde entier. Les matchs des grandes ligues (Premier League, Liga, Ligue des champions, CAF…) sont sous droits payants : pour les voir légalement, utilisez les diffuseurs officiels.",`<a class="btn" ${B} href="https://www.plus.fifa.com/">FIFA+ (officiel)</a><a class="btn" ${B} href="https://www.cafonline.com/">CAF (officiel)</a><a class="btn" ${B} href="https://supersport.com/">SuperSport (officiel)</a>`);
   if(selected==='Monde entier')ex=P('🌐 Monde entier',"Toutes les chaînes publiques de la liste iptv-org. C'est un gros fichier : le premier chargement peut durer plusieurs minutes avec une connexion lente. Utilisez la recherche en haut de l'accueil pour trouver une chaîne. Beaucoup peuvent être indisponibles.",'');
   if(selected==='Cachées')ex=P('⚠️ Chaînes en panne',"Ces chaînes n'ont pas fonctionné récemment. Elles sont aussi placées à la fin de chaque catégorie. Touchez-en une pour réessayer : si elle marche, elle revient en premier.",'');
-  $('channels').innerHTML=ex+(vw().slice(0,selected==='Sport Monde'?300:150).map(({c,i})=>card(c,i)).join('')||'<p>Aucune chaîne trouvée.</p>');
+  let fe='';
+  if(selected==='Tous'&&!$('search').value.trim()){
+    [['🧸 Dessins animés',['Dessins animés','Enfants']],['🎬 Films',['Films']],['📺 Séries',['Séries']],['⚽ Sports',['Sports']]].forEach(([t,cs])=>{
+      const g=V.filter(x=>x.r===0&&cs.includes(x.c.category)).slice(0,4);
+      if(g.length)fe+=`<div class="ch" style="grid-column:1/-1">${t} qui marchent</div>`+g.map(({c,i})=>card(c,i)).join('')});
+    if(fe)fe='<div class="ch" style="grid-column:1/-1;font-size:18px">⭐ À regarder maintenant</div>'+fe;
+  }
+  $('channels').innerHTML=ex+fe+(V.slice(0,selected==='Sport Monde'?300:150).map(({c,i})=>card(c,i)).join('')||'<p>Aucune chaîne trouvée.</p>');
+  statsUI();
 }
 function renderFavs(){
   const pick=f=>list.map((c,i)=>({c,i})).filter(({c})=>f(c)).map(({c,i})=>card(c,i)).join('');
@@ -201,10 +210,10 @@ async function play(i){
   pstat('Chargement de la chaîne…');freeVideo();
   let ok=false,netTry=0,medTry=0,stT=null;
   const fail=t=>{if(tk!==PT)return;clearTimeout(wd);pstat(t||'Cette chaîne est temporairement indisponible.',1);markBad(c.url)};
-  const ready=()=>{S.ok=[c.url,...(S.ok||[]).filter(x=>x!==c.url)].slice(0,500);S.bad=(S.bad||[]).filter(x=>x!==c.url);if(S.fl)delete S.fl[c.url];if(c.hid){c.hid=false;buildCats()}save();ok=true;clearTimeout(wd);pready();icoPlay();ctlShow()};
+  const ready=()=>{S.ok=[c.url,...(S.ok||[]).filter(x=>x!==c.url)].slice(0,2500);S.bad=(S.bad||[]).filter(x=>x!==c.url);if(S.fl)delete S.fl[c.url];if(c.hid){c.hid=false;buildCats()}save();ok=true;clearTimeout(wd);pready();icoPlay();ctlShow()};
   v.onplaying=()=>{if(tk!==PT)return;clearTimeout(stT);ready();$('msg').textContent=''};
   v.onwaiting=()=>{if(tk!==PT||!ok)return;$('msg').textContent='⏳ Connexion lente : chargement…';clearTimeout(stT);stT=setTimeout(()=>{if(hls&&hls.levels.length>1){const l=hls.currentLevel<0?hls.loadLevel:hls.currentLevel;hls.currentLevel=Math.max(0,l-1)}},7000)};
-  wd=setTimeout(()=>{if(tk===PT&&!ok)fail(navigator.onLine?'':'Connexion Internet interrompue.')},20000);
+  wd=setTimeout(()=>{if(tk===PT&&!ok)fail(navigator.onLine?'':'Connexion Internet interrompue.')},30000);
   setTimeout(()=>{if(tk===PT&&!ok&&$('pbt').style.display!=='flex')pstat('Connexion au serveur…')},2500);
   if(!navigator.onLine)pstat('Connexion Internet interrompue.',1);
   const cx=navigator.connection,slow=cx&&(cx.saveData||/2g/.test(cx.effectiveType||'')),q=(S.save||slow)?'low':S.q,start=()=>{if(S.auto)v.play().catch(()=>{});else ready()};
@@ -212,7 +221,7 @@ async function play(i){
   if(isHls&&!window.Hls)await loadHls();
   if(tk!==PT)return;
   if(isHls&&window.Hls&&Hls.isSupported()){
-    hls=new Hls({startLevel:0,maxBufferSize:2e7,maxBufferLength:S.save?20:30,maxMaxBufferLength:60,backBufferLength:30,startFragPrefetch:true,capLevelToPlayerSize:true,abrEwmaDefaultEstimate:500000,lowLatencyMode:false,
+    hls=new Hls({startLevel:0,maxBufferSize:1.5e7,maxBufferLength:(S.save||q==='low')?12:24,maxMaxBufferLength:40,backBufferLength:10,abrBandWidthFactor:.8,abrBandWidthUpFactor:.5,manifestLoadingTimeOut:15000,levelLoadingTimeOut:15000,fragLoadingTimeOut:25000,startFragPrefetch:true,capLevelToPlayerSize:true,abrEwmaDefaultEstimate:500000,lowLatencyMode:false,
       manifestLoadingMaxRetry:4,manifestLoadingRetryDelay:1000,levelLoadingMaxRetry:4,levelLoadingRetryDelay:1000,fragLoadingMaxRetry:6,fragLoadingRetryDelay:1000});
     hls.loadSource(c.url);hls.attachMedia(v);
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{const n=hls.levels.length;hls.currentLevel=q==='low'?0:q==='mid'?Math.floor(n/2):-1;start()});
@@ -309,6 +318,107 @@ function netUI(){const n=$('net');if(!navigator.onLine){n.style.background='#b71
 addEventListener('offline',netUI);
 addEventListener('online',()=>{netUI();if($('player').classList.contains('open')&&$('pbt').style.display==='flex'){retry();return}if(hls)hls.startLoad();if($('player').classList.contains('open'))$('video').play().catch(()=>{});if(!list.length)loadChannels()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* ===== État des chaînes, statistiques et espace fondateur ===== */
+const hh=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+let ETAT={ok:new Set(),ko:new Set(),d:''};
+async function jget(u){try{const r=await fx(u+'?t='+Math.floor(Date.now()/36e5),6000,1);return await r.json()}catch(e){return null}}
+/* etat.json (chaînes testées par la fondatrice) et chaines.json (chaînes ajoutées pour tous) : fichiers optionnels du dépôt */
+async function loadFounder(){
+  const [e,c]=await Promise.all([jget('etat.json'),jget('chaines.json')]);
+  if(e&&Array.isArray(e.ok))ETAT={ok:new Set(e.ok),ko:new Set(e.ko||[]),d:e.d||''};
+  if(Array.isArray(c)){manualChannels.length=0;c.forEach(x=>{if(x&&x.name&&/^https:\/\//i.test(x.url||''))manualChannels.push({name:String(x.name).slice(0,80),logo:/^https:\/\//i.test(x.logo||'')?x.logo:'',category:String(x.category||'Autres').slice(0,40),url:x.url,id:'',geo:false,q:'',nt:false})})}
+}
+function rankOf(c,so,sb){const u=c.url;if(so.has(u))return 0;if(sb.has(u))return 2;const h=hh(u);if(ETAT.ok.has(h))return 0;if(ETAT.ko.has(h))return 2;return c.hid?2:1}
+function stats(){
+  const so=new Set(S.ok||[]),sb=new Set(S.bad||[]);let ok=0,ko=0,tot=0;const okL=[],koL=[];
+  list.forEach((c,i)=>{if(c.category==='Monde entier')return;tot++;const r=rankOf(c,so,sb);if(r===0){ok++;okL.push(i)}else if(r===2){ko++;koL.push(i)}});
+  return{tot,ok,ko,un:tot-ok-ko,okL,koL};
+}
+const MSG="🌱 MBE TV est ma toute première plateforme : je suis débutante et j’apprends chaque jour. Nous allons l’améliorer petit à petit : restez avec nous ! Films, séries, musique, dessins animés, sport… regardez vos chaînes préférées gratuitement. — Matondo Bamba Espérance";
+function statsUI(){
+  const s=stats(),t=s.tot?`📊 <b>${s.tot}</b> chaînes · ✅ <b>${s.ok}</b> fonctionnent · ⚠️ <b>${s.ko}</b> en panne · ⏳ <b>${s.un}</b> pas encore testées`:'⏳ Chargement des chaînes…';
+  const e=$('sb-t');if(e)e.innerHTML=t;
+  const b=$('bs');if(b&&$('boot').style.display==='flex')b.innerHTML=t+'<br><br><span style="color:var(--acc)">'+MSG+'</span>';
+}
+(function(){
+  const d=document.createElement('div');d.id='sbar';d.style.cssText='margin:10px 16px;padding:12px;border:1px solid #d4af3744;border-radius:12px;background:#171410cc';
+  d.innerHTML='<div id="sb-t" style="line-height:1.6"></div><div class="mu" style="margin-top:6px">'+MSG+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="showL(\'ok\')">✅ Voir celles qui marchent</button><button class="btn" style="background:#ffffff14;color:var(--tx)" onclick="showL(\'ko\')">⚠️ Voir celles en panne</button></div><p class="mu" style="margin:8px 0 0">Les chiffres viennent des tests déjà faits (par la fondatrice et par votre téléphone) : ils augmentent à chaque visite.</p>';
+  $('stories').parentNode.insertBefore(d,$('stories'));
+  const b=document.createElement('div');b.id='bs';b.style.cssText='margin:16px 18px 0;text-align:center;font-size:14px;line-height:1.5;color:#ddd;max-width:420px';$('boot').appendChild(b);
+  setInterval(()=>{if($('boot').style.display==='flex')statsUI()},2000);
+})();
+function showL(k){
+  const s=stats(),ix=k==='ok'?s.okL:s.koL;
+  let o=$('lst');if(!o){o=document.createElement('div');o.id='lst';o.className='full';o.style.cssText='display:none;z-index:55';document.body.appendChild(o)}
+  o.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="serif" style="flex:1">${k==='ok'?'✅ Chaînes qui fonctionnent':'⚠️ Chaînes cachées / en panne'} (${ix.length})</b><button class="btn red" onclick="$('lst').style.display='none'">✖ Fermer</button></div><p class="mu">${k==='ok'?'Touchez ▶ pour regarder.':'Ces chaînes ont échoué récemment. Touchez ▶ pour réessayer : si elles marchent, elles passent dans la liste des chaînes qui fonctionnent.'}</p>`+(ix.slice(0,400).map(i=>`<div class="row"><div class="rl">${img(list[i].logo,'📺')}</div><div style="flex:1;min-width:0"><b>${esc(list[i].name)}</b><br><small class="mu">${esc(list[i].category)}</small></div><button class="btn" onclick="$('lst').style.display='none';play(${i})">▶</button></div>`).join('')||'<p class="mu">Aucune chaîne dans cette liste pour le moment.</p>');
+  o.style.display='block';
+}
+function renderSp(){
+  const s=stats();
+  $('sp').innerHTML=`<button class="btn fw" onclick="go('pl')">➕ Ajouter une playlist</button><button class="btn fw" onclick="showL('ok')">✅ Chaînes qui fonctionnent (${s.ok})</button><button class="btn fw" onclick="showL('ko')">⚠️ Chaînes cachées / en panne (${s.ko})</button>`;
+}
+/* --- Espace fondateur (code gardé sur ce téléphone) --- */
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mbe|'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'h'+hh('mbe|'+t)}}
+let FOK=false,FCK=false;
+(function(){
+  const d=document.createElement('details');d.id='d-fnd';d.innerHTML='<summary>🔐 Espace fondateur</summary><div id="fnd-b"></div>';
+  $('d-about').parentNode.insertBefore(d,$('d-about'));
+  d.addEventListener('toggle',()=>{if(d.open)fndUI()});
+})();
+function fndCopy(id){const t=$(id);t.select();const ok=()=>alert('Copié !');try{navigator.clipboard.writeText(t.value).then(ok,()=>{document.execCommand('copy');ok()})}catch(e){document.execCommand('copy');ok()}}
+async function fndSet(){const c=$('fnd-c').value;if(c.length<6){alert('Minimum 6 caractères.');return}S.fh=await sha(c);save();FOK=true;fndUI()}
+async function fndLogin(){const h=await sha($('fnd-c').value);if(h===S.fh){FOK=true;fndUI()}else alert('Code incorrect.')}
+function fndUI(){
+  const b=$('fnd-b');if(!b)return;
+  if(!S.fh){b.innerHTML='<p class="mu">Créez votre code fondateur (6 caractères minimum). Il reste sur ce téléphone. Retenez-le : en cas d’oubli, effacez les données du site dans le navigateur.</p><input id="fnd-c" type="password" placeholder="Nouveau code"><button class="btn fw" onclick="fndSet()">Créer mon code</button>';return}
+  if(!FOK){b.innerHTML='<p class="mu">Espace réservé à la fondatrice.</p><input id="fnd-c" type="password" placeholder="Votre code fondateur"><button class="btn fw" onclick="fndLogin()">Entrer</button>';return}
+  if(!S.fnd)S.fnd=manualChannels.map(c=>({name:c.name,url:c.url,logo:c.logo,category:c.category}));
+  const s=stats();
+  b.innerHTML=`<p class="mu">📊 ${s.tot} chaînes · ✅ ${s.ok} · ⚠️ ${s.ko} · ⏳ ${s.un}${ETAT.d?' · etat.json du '+esc(ETAT.d):''}</p>
+  <button class="btn fw" onclick="fndCheck()">🔎 Vérifier toutes les chaînes</button><p id="fnd-p" class="notice">Utilisez le Wi-Fi si possible : cela envoie beaucoup de petites requêtes.</p>
+  <button class="btn fw" onclick="fndExport()">📤 Préparer etat.json (pour tous les utilisateurs)</button><p id="fnd-i" class="mu"></p>
+  <textarea id="fnd-o" rows="4" readonly></textarea><button class="btn" onclick="fndCopy('fnd-o')">📋 Copier etat.json</button>
+  <p class="mu">Pour publier : GitHub → Add file → Create new file → nom <b>etat.json</b> → collez → Commit. Pour mettre à jour : ouvrez etat.json, crayon, remplacez tout.</p>
+  <h3 class="serif" style="margin-top:18px">➕ Ajouter une chaîne pour tous</h3>
+  <input id="fa-n" placeholder="Nom de la chaîne"><input id="fa-u" placeholder="Lien du flux (https://…m3u8)"><input id="fa-l" placeholder="Lien du logo (https://…) facultatif">
+  <select id="fa-c"><option>Dessins animés</option><option>Films</option><option>Séries</option><option>Sports</option><option>Musique</option><option>Infos</option><option>Religion</option><option>Enfants</option><option>Autres</option></select>
+  <button class="btn fw" onclick="fndAdd()">Ajouter à ma liste</button>
+  <div id="fnd-l">${S.fnd.map((c,i)=>`<div class="row"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><br><small class="mu">${esc(c.category)}</small></div><button class="btn red" onclick="fndDel(${i})">🗑</button></div>`).join('')||'<p class="mu">Aucune chaîne ajoutée.</p>'}</div>
+  <textarea id="fnd-j" rows="4" readonly>${esc(JSON.stringify(S.fnd))}</textarea><button class="btn" onclick="fndCopy('fnd-j')">📋 Copier chaines.json</button>
+  <p class="mu">Pour publier : GitHub → Create new file → nom <b>chaines.json</b> → collez → Commit. Ces chaînes apparaîtront chez tout le monde. N’ajoutez que des flux autorisés.</p>
+  <button class="btn red fw" onclick="fndReset()">♻️ Réinitialiser les tests de ce téléphone</button><button class="btn fw" onclick="FOK=false;fndUI()">🔒 Verrouiller</button>`;
+}
+function fndAdd(){
+  const n=$('fa-n').value.trim(),u=$('fa-u').value.trim(),l=$('fa-l').value.trim(),c=$('fa-c').value;
+  if(!n||!/^https:\/\//i.test(u)){alert('Le nom et un lien commençant par https:// sont obligatoires.');return}
+  if(l&&!/^https:\/\//i.test(l)){alert('Le logo doit commencer par https://');return}
+  S.fnd=(S.fnd||[]).filter(x=>x.url!==u);S.fnd.push({name:n,url:u,logo:l,category:c});save();fndUI();
+}
+function fndDel(i){S.fnd.splice(i,1);save();fndUI()}
+function fndReset(){if(!confirm('Effacer les tests de ce téléphone ?'))return;S.ok=[];S.bad=[];S.fl={};S.ft={};save();list.forEach(c=>{c.hid=false});render();statsUI();fndUI()}
+function fndExport(){
+  const so=new Set(S.ok||[]),sb=new Set(S.bad||[]),ok=new Set(),ko=new Set();
+  list.forEach(c=>{if(c.category==='Monde entier')return;if(so.has(c.url))ok.add(hh(c.url));else if(sb.has(c.url))ko.add(hh(c.url))});
+  const j=JSON.stringify({d:new Date().toISOString().slice(0,10),ok:[...ok],ko:[...ko]});
+  $('fnd-o').value=j;$('fnd-i').textContent=ok.size+' chaînes qui fonctionnent, '+ko.size+' en panne ('+j.length+' caractères). Pensez à lancer « Vérifier toutes les chaînes » avant.';
+}
+async function fndCheck(){
+  if(FCK){FCK=false;return}
+  if(!window.Hls)await loadHls();
+  if(!window.Hls||!Hls.isSupported()){$('fnd-p').textContent='Le lecteur n’est pas prêt. Réessayez dans un instant.';return}
+  const todo=list.filter(c=>c.category!=='Monde entier'&&/\.m3u8(\?|#|$)/i.test(c.url)),T=todo.length;
+  FCK=true;let i=0,done=0,ok=0,ko=0;S.bad=S.bad||[];S.ft=S.ft||{};
+  const msg=()=>{const e=$('fnd-p');if(e)e.textContent=(FCK?'⏳ ':'✅ Terminé : ')+done+'/'+T+' testées · '+ok+' fonctionnent · '+ko+' en panne'+(FCK?' (touchez le bouton pour arrêter)':'')};
+  const w=async()=>{while(FCK&&i<T){const c=todo[i++],g=await testCh(c.url,12000);done++;
+    if(g){ok++;S.ok=[c.url,...(S.ok||[]).filter(x=>x!==c.url)];S.bad=S.bad.filter(x=>x!==c.url)}
+    else{ko++;if(!S.bad.includes(c.url))S.bad.push(c.url);S.ft[c.url]=Date.now();S.ok=(S.ok||[]).filter(x=>x!==c.url)}
+    if(done%10===0)msg()}};
+  await Promise.all([w(),w(),w(),w(),w(),w()]);
+  FCK=false;S.ok=(S.ok||[]).slice(0,2500);save();msg();statsUI();
+}
+/* Protection simple : la page ne s'ouvre pas dans le cadre d'un autre site */
+try{if(window.top!==window.self)window.top.location=window.location.href}catch(e){}
 setTimeout(loadHls,1500);
+if(!S.v4){S.v4=1;S.q='low';S.auto=true;save()}
 $('region').value=S.region;$('save').checked=S.save;$('auto').checked=S.auto;$('q').value=S.q;
 applyTheme();applyLang();loadChannels();renderSp();
