@@ -127,7 +127,7 @@ function tabMore(){TBN+=400;tabR()}
 function openTab(){
   let o=$('tab');
   if(!o){o=document.createElement('div');o.id='tab';o.className='full';o.style.cssText='display:none;z-index:55';
-    o.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="serif" style="flex:1;font-size:19px">📊 Tableau des chaînes</b><button class="btn" onclick="goHome()">🏠</button><button class="btn red" onclick="$(\'tab\').style.display=\'none\'">✖ Fermer</button></div><p id="tab-c" style="line-height:1.7;margin:8px 0"></p><div class="chips" id="tab-f" style="padding:0 0 8px"></div><input id="tq" placeholder="🔍 Rechercher dans le tableau…" oninput="TBQ=this.value;TBN=400;tabR()"><div id="tab-b"></div>';
+    o.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="serif" style="flex:1;font-size:19px">📊 Tableau des chaînes</b><button class="btn red" onclick="goHome()">✖ Quitter</button></div><p id="tab-c" style="line-height:1.7;margin:8px 0"></p><div class="chips" id="tab-f" style="padding:0 0 8px"></div><input id="tq" placeholder="🔍 Rechercher dans le tableau…" oninput="TBQ=this.value;TBN=400;tabR()"><div id="tab-b"></div>';
     document.body.appendChild(o)}
   o.style.display='block';o.scrollTop=0;tabR();
 }
@@ -147,7 +147,7 @@ function tabR(){
 }
 function buildCats(){
   const extra=[...new Set(list.map(c=>c.category))].filter(k=>!CATK.includes(k));
-  const cs=['Tous',TABK,TBVK,'TRACE','Mathy TV',...CATM.slice(1).map(x=>x[0]),'Sport Afrique','Sport Monde','Monde entier',...extra];
+  const cs=['Tous',TABK,TBVK,'TRACE',MTVK,...CATM.slice(1).map(x=>x[0]),'Sport Afrique','Sport Monde','Monde entier',...extra];
   $('cats').innerHTML=cs.map(c=>`<button class="${c===selected?'on':''}" onclick="pickCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 }
 
@@ -185,7 +185,7 @@ async function loadAfrique(){
 async function pickCat(c){
   if(c===TABK)return openTab();
   if(c===TBVK)return openTbv();
-  if(c==='Mathy TV')return go('mtv');
+  if(c===MTVK)return go('mtv');
   selected=c;buildCats();heading();render();
   if(c==='TRACE')await loadTrace();
   if(c==='Chaînes d’Afrique'&&!AFRL){$('channels').insertAdjacentHTML('beforeend','<p class="mu">Chargement des chaînes africaines…</p>');await loadAfrique()}
@@ -209,7 +209,7 @@ function render(){
   let ex='';const V=vw();
   const HB='<div style="grid-column:1/-1"><button class="btn" onclick="goHome()">🏠 Accueil</button></div>';
   if(selected==='TRACE')return renderTrace(V);
-  if(selected==='Tous')ex=`<div class="card" style="grid-column:1/-1;padding:14px;text-align:center">${tbvTv(true)}<h3 style="margin:6px 0 4px">📣 TBV TV · Congo Central</h3><p class="mu" style="margin:0 0 10px">Nouvelles, informations, publications, histoire et découvertes de notre équipe.</p><button class="btn" onclick="openTbv()">▶ Entrer dans l’espace TBV TV</button></div>`+P('🎵 TRACE','Toutes les chaînes Trace (Africa, Afrikora, Kitoko, Gospel, Urban…) dans une rubrique à part.','<button class="btn" onclick="pickCat(\'TRACE\')">▶ Ouvrir TRACE</button>')+P('🎬 Mathy TV','Mes vidéos YouTube, Facebook et TikTok, à regarder ici gratuitement.','<button class="btn" onclick="go(\'mtv\')">▶ Voir mes vidéos</button>');
+  if(selected==='Tous')ex=`<div class="card" style="grid-column:1/-1;padding:14px;text-align:center">${tbvTv(true)}<h3 style="margin:6px 0 4px">📣 TBV TV · Congo Central</h3><p class="mu" style="margin:0 0 10px">Nouvelles, informations, publications, histoire et découvertes de notre équipe.</p><button class="btn" onclick="openTbv()">▶ Entrer dans l’espace TBV TV</button></div>`+P('🎵 TRACE','Toutes les chaînes Trace (Africa, Afrikora, Kitoko, Gospel, Urban…) dans une rubrique à part.','<button class="btn" onclick="pickCat(\'TRACE\')">▶ Ouvrir TRACE</button>')+P('🎬 Les réseaux sociaux de Mathy','Mes vidéos YouTube, Facebook et TikTok, à regarder ici gratuitement.','<button class="btn" onclick="go(\'mtv\')">▶ Voir les réseaux de Mathy</button>');
   if(selected==='Sport Afrique')ex=P('⚽ Sport Afrique',"Les grands matchs (Real Madrid, Ligue des champions, grands championnats) sont diffusés en Afrique par des chaînes payantes : Canal+ Afrique, beIN SPORTS, SuperSport, DAZN. Ici : les chaînes sportives gratuites et les télévisions nationales africaines, qui diffusent parfois des matchs (équipes nationales, compétitions locales). Les flux changent : si une chaîne ne marche pas, essayez la suivante.",`<a class="btn" ${B} href="https://www.plus.fifa.com/">FIFA+ (officiel)</a><a class="btn" ${B} href="https://www.cafonline.com/">CAF (officiel)</a>`);
   if(selected==='Sport Monde')ex=P('🌍 Sport Monde',"Chaînes de sport gratuites du monde entier. Les matchs des grandes ligues (Premier League, Liga, Ligue des champions, CAF…) sont sous droits payants : pour les voir légalement, utilisez les diffuseurs officiels.",`<a class="btn" ${B} href="https://www.plus.fifa.com/">FIFA+ (officiel)</a><a class="btn" ${B} href="https://www.cafonline.com/">CAF (officiel)</a><a class="btn" ${B} href="https://supersport.com/">SuperSport (officiel)</a>`);
   if(selected==='Monde entier')ex=P('🌐 Monde entier',"Toutes les chaînes publiques de la liste iptv-org. C'est un gros fichier : le premier chargement peut durer plusieurs minutes avec une connexion lente. Utilisez la recherche en haut de l'accueil pour trouver une chaîne. Beaucoup peuvent être indisponibles.",'');
@@ -247,11 +247,23 @@ async function loadRadios(q){
   const qs=q?[rb(`search?name=${encodeURIComponent(q)}&${o}80`)]
     :[rb(`bycountrycodeexact/CD?${o}300`),...['okapi','congo','kinshasa','lubumbashi','rdc','kongo','bukavu','goma','kisangani'].map(n=>rb(`search?name=${n}&${o}40`))];
   const seen=new Set();
-  radios=(await Promise.all(qs)).flat().filter(r=>r&&(r.url_resolved||'').startsWith('https://')&&!seen.has(r.url_resolved)&&seen.add(r.url_resolved))
+  radios=(await Promise.all(qs)).flat().filter(r=>cleanRadio(r)&&!seen.has(r.url_resolved)&&seen.add(r.url_resolved))
     .sort((a,b)=>(b.clickcount||0)-(a.clickcount||0)).slice(0,q?60:150);
-  $('rl').innerHTML=radios.length?`<p class="mu">${radios.length} radios disponibles (seules les radios en https peuvent être lues ici).</p>`+radios.map((r,i)=>`<div class="row"><div class="rl">${img(r.favicon,'📻')}</div><div><b>${esc(r.name.trim())}</b><br><small style="color:var(--mu)">${esc(r.country||'')} ${esc((r.tags||'').split(',')[0])}</small></div><button class="btn" onclick="playRadio(${i})">▶</button></div>`).join(''):"<p>Aucune radio trouvée ou réseau trop faible. Réessayez.</p>";
+  drawRadios();
 }
-
+const rBad=u=>!!(S.rf&&S.rf[u]>=2);
+function cleanRadio(r){
+  if(!r||!r.name||!(r.url_resolved||'').startsWith('https://'))return false;
+  const n=r.name.trim();
+  if(n.length<2||n.length>42)return false;
+  if((n.match(/[-|*#_~•]/g)||[]).length>3)return false;
+  if(r.lastcheckok===0)return false;
+  return !rBad(r.url_resolved);
+}
+function drawRadios(){
+  const n=radios.map((r,i)=>({r,i})).filter(x=>!rBad(x.r.url_resolved));
+  $('rl').innerHTML=n.length?`<p class="mu">${n.length} radios disponibles (celles qui ne marchent pas sont retirées).</p>`+n.map(({r,i})=>`<div class="row"><div class="rl">${img(r.favicon,'📻')}</div><div><b>${esc(r.name.trim())}</b><br><small style="color:var(--mu)">${esc(r.country||'')} ${esc((r.tags||'').split(',')[0])}</small></div><button class="btn" onclick="playRadio(${i})">▶</button></div>`).join(''):"<p>Aucune radio trouvée ou réseau trop faible. Réessayez.</p>";
+}
 /* Lecteur */
 function step(d){const v=vw().map(x=>x.i);if(!v.length)return;let k=v.indexOf(cur);if(k<0)k=d>0?-1:0;play(v[(k+d+v.length)%v.length])}
 async function matchesHTML(){
@@ -344,9 +356,9 @@ function playRadio(i){
   openP(true);$('ptitle').textContent='📻 '+r.name.trim();$('ppos').textContent='Radio';logo(r.favicon);$('pfav').textContent='☆';
   pstat('Chargement de la radio…');freeVideo();
   let ok=false,rt=0;
-  const fail=t=>{if(tk===PT){clearTimeout(wd);pstat(t||'Cette radio est temporairement indisponible.',1)}};
+  const fail=(t,hard)=>{if(tk===PT){clearTimeout(wd);pstat(t||'Cette radio est temporairement indisponible.',1);if(hard){S.rf=S.rf||{};S.rf[r.url_resolved]=(S.rf[r.url_resolved]||0)+1;save()}}};
   v.onplaying=()=>{if(tk!==PT)return;ok=true;clearTimeout(wd);pready();icoPlay();ctlShow()};
-  v.onerror=()=>fail('Impossible de lire ce flux.');
+  v.onerror=()=>fail('Impossible de lire ce flux.',true);
   if(/\.m3u8/i.test(r.url_resolved)&&window.Hls&&Hls.isSupported()){
     hls=new Hls();hls.loadSource(r.url_resolved);hls.attachMedia(v);
     hls.on(Hls.Events.ERROR,(e,d)=>{if(tk!==PT||!d.fatal)return;if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&rt++<3){$('msg').textContent='Tentative de reconnexion…';setTimeout(()=>{if(hls)hls.startLoad()},1500*rt)}else fail()});
@@ -429,7 +441,7 @@ addEventListener('offline',netUI);
 addEventListener('online',()=>{netUI();if($('player').classList.contains('open')&&$('pbt').style.display==='flex'){retry();return}if(hls)hls.startLoad();if($('player').classList.contains('open'))$('video').play().catch(()=>{});if(!list.length)loadChannels()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 /* ===== TBV TV · CONGO CENTRAL : espace d'informations de l'équipe ===== */
-const TBVK='📣 TBV TV · Congo Central';
+const TBVK='📣 TBV TV · Congo Central',MTVK='Les réseaux sociaux de Mathy';
 const TBVDEF={logo:'',msg:'',links:{facebook:'https://www.facebook.com/profile.php?id=61590317762746'},pages:[{p:'fb',u:'https://www.facebook.com/profile.php?id=61590317762746',t:'TBV TV · Facebook'}],news:[]};
 let TBV=Object.assign({ok:false,at:0},TBVDEF),TBC='all';
 const PF={fb:['Facebook','#1877f2','f'],yt:['YouTube','#e62117','▶'],tt:['TikTok','#111','♪'],web:['le site','#555','↗']};
@@ -461,7 +473,7 @@ function tbvR(){
     const pf=n.p||detP(n.u),P=PF[pf]||PF.web,vid=pf==='yt'?ytId(n.u):'',d=n.d?new Date(n.d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
     return `<div class="card tbn" style="padding:0;margin:12px 0;overflow:hidden" id="tbn-${i}">${n.i&&/^https:\/\//.test(n.i)?`<img src="${esc(n.i)}" alt="" loading="lazy" style="width:100%;max-height:220px;object-fit:cover" onerror="this.remove()">`:''}<div style="padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="background:${P[1]};color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:bold">${P[2]} ${P[0]}</span><small class="mu">${esc(d)}</small></div><h3 style="margin:8px 0 4px">${esc(n.t||'Publication')}</h3>${n.x?`<p class="mu" style="margin:0 0 8px">${esc(n.x)}</p>`:''}<div id="tbm-${i}"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${vid?`<button class="btn" onclick="tbvEmbed(${i},'${vid}')">▶ Regarder ici</button>`:''}<a class="btn" style="background:${P[1]};color:#fff;text-decoration:none" href="${esc(n.u)}" target="_blank" rel="noopener">${P[2]} Ouvrir sur ${P[0]}</a></div></div></div>`}).join('');
   window.__tbn=news;
-  o.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn" onclick="goHome()">🏠 Accueil</button><button class="btn red" style="margin-left:auto" onclick="$('tbv').style.display='none'">✖ Fermer</button></div>
+  o.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn" onclick="goHome()">🏠 Accueil</button><button class="btn red" style="margin-left:auto" onclick="goHome()">✖ Quitter</button></div>
   ${tbvTv(false)}
   <div class="card" style="padding:14px;text-align:center"><h2 class="serif" style="margin:0 0 6px;color:var(--acc)">TBV TV · Congo Central</h2><p style="margin:0;line-height:1.5">${esc(TBV.msg||TBMSG)}</p><div style="margin-top:10px">${btn('fb','Suivre sur Facebook')}${btn('yt','S’abonner sur YouTube')}${btn('tt','Suivre sur TikTok')}</div></div>
   ${pages?`<h3 class="serif" style="margin:16px 0 0">📡 En direct de nos pages</h3>${pages}`:''}
@@ -479,19 +491,6 @@ function tbvPage(i){
   if(!src){if(p.u)window.open(p.u,'_blank','noopener');return}
   b.insertAdjacentHTML('beforeend',`<iframe src="${esc(src)}" style="width:100%;height:520px;border:0;border-radius:10px;margin-top:10px;background:#fff" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>`);
 }
-/* --- outil équipe : prépare la publication à coller dans tbv.json --- */
-let TBJ='',TBP='';
-async function tbvPrep(){
-  const u=($('tp-u')||{}).value.trim(),t=($('tp-t')||{}).value.trim();
-  if(!/^https:\/\//i.test(u)||!t){alert('Collez le lien (https://…) et écrivez un titre.');return}
-  if(!TBV.ok)await loadTbv();
-  const n={d:new Date().toISOString().slice(0,10),p:detP(u),k:$('tp-k').value,t,x:$('tp-x').value.trim(),u};
-  const im=$('tp-i').value.trim();if(/^https:\/\//i.test(im))n.i=im;
-  const out={logo:TBV.logo||'',msg:TBV.msg||'',links:TBV.links||{},pages:TBV.pages||[],news:[n,...(TBV.news||[])]};
-  TBJ=JSON.stringify(out,null,1);TBP='Publication détectée : '+(PF[n.p]||PF.web)[0]+'. Copiez le texte ci-dessous.';renderSp();
-}
-function tbvCopy(){const t=$('tp-o');if(!t)return;t.select();const ok=()=>alert('Copié ! Collez-le dans tbv.json sur GitHub.');try{navigator.clipboard.writeText(t.value).then(ok,()=>{document.execCommand('copy');ok()})}catch(e){document.execCommand('copy');ok()}}
-
 /* ===== État des chaînes, statistiques et espace fondateur ===== */
 const hh=u=>{let h=2166136261;for(let i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 let ETAT={ok:new Set(),ko:new Set(),d:''};
@@ -508,37 +507,18 @@ function stats(){
   return{tot,ok,ko,un:tot-ok-ko,okL,koL};
 }
 const MSG="🌱 MBE TV est ma toute première plateforme : je suis débutante et j’apprends chaque jour. Nous allons l’améliorer petit à petit : restez avec nous ! Films, séries, musique, dessins animés, sport… regardez vos chaînes préférées gratuitement. — Matondo Bamba Espérance";
-function statsUI(){
-  const s=stats(),t=s.tot?`📊 <b>${s.tot}</b> chaînes · ✅ <b>${s.ok}</b> fonctionnent · ⚠️ <b>${s.ko}</b> indisponibles · ⏳ <b>${s.un}</b> à essayer`:'⏳ Chargement des chaînes…';
-  const e=$('sb-t');if(e)e.innerHTML=t;
-  const b=$('bs');if(b&&$('boot').style.display==='flex')b.innerHTML=t+'<br><br><span style="color:var(--acc)">'+MSG+'</span>';
-}
-(function(){
-  const b=document.createElement('div');b.id='bs';b.style.cssText='margin:16px 18px 0;text-align:center;font-size:14px;line-height:1.5;color:#ddd;max-width:420px';$('boot').appendChild(b);
-  setInterval(()=>{if($('boot').style.display==='flex')statsUI()},2000);
-})();
+function statsUI(){}
 function showL(k){
   const s=stats(),ix=k==='ok'?s.okL:s.koL;
   let o=$('lst');if(!o){o=document.createElement('div');o.id='lst';o.className='full';o.style.cssText='display:none;z-index:55';document.body.appendChild(o)}
-  o.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="serif" style="flex:1">${k==='ok'?'✅ Chaînes qui fonctionnent':'⚠️ Chaînes cachées / en panne'} (${ix.length})</b><button class="btn" onclick="goHome()">🏠</button><button class="btn red" onclick="$('lst').style.display='none'">✖ Fermer</button></div><p class="mu">${k==='ok'?'Touchez ▶ pour regarder.':'Ces chaînes ont échoué récemment. Touchez ▶ pour réessayer : si elles marchent, elles passent dans la liste des chaînes qui fonctionnent.'}</p>`+(ix.slice(0,400).map(i=>`<div class="row"><div class="rl">${img(list[i].logo,'📺')}</div><div style="flex:1;min-width:0"><b>${esc(list[i].name)}</b><br><small class="mu">${esc(list[i].category)}</small></div><button class="btn" onclick="$('lst').style.display='none';play(${i})">▶</button></div>`).join('')||'<p class="mu">Aucune chaîne dans cette liste pour le moment.</p>');
+  o.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="serif" style="flex:1">${k==='ok'?'✅ Chaînes qui fonctionnent':'⚠️ Chaînes cachées / en panne'} (${ix.length})</b><button class="btn red" onclick="goHome()">✖ Quitter</button></div><p class="mu">${k==='ok'?'Touchez ▶ pour regarder.':'Ces chaînes ont échoué récemment. Touchez ▶ pour réessayer : si elles marchent, elles passent dans la liste des chaînes qui fonctionnent.'}</p>`+(ix.slice(0,400).map(i=>`<div class="row"><div class="rl">${img(list[i].logo,'📺')}</div><div style="flex:1;min-width:0"><b>${esc(list[i].name)}</b><br><small class="mu">${esc(list[i].category)}</small></div><button class="btn" onclick="$('lst').style.display='none';play(${i})">▶</button></div>`).join('')||'<p class="mu">Aucune chaîne dans cette liste pour le moment.</p>');
   o.style.display='block';
 }
-let MEP='',MEJ='';
 function renderSp(){
   const s=stats();
-  $('sp').innerHTML=`<button class="btn fw" onclick="go('pl')">➕ Ajouter une playlist</button><button class="btn fw" onclick="showL('ok')">✅ Chaînes qui fonctionnent (${s.ok})</button><button class="btn fw" onclick="showL('ko')">⚠️ Chaînes indisponibles (${s.ko})</button><button class="btn fw" onclick="resetSt()">♻️ Réinitialiser les statuts des chaînes</button>
-  <details style="margin-top:10px"><summary>🛠️ Outil de la fondatrice</summary><div><p class="mu">Prépare le texte etat.json avec les chaînes qui ont déjà marché sur ce téléphone (aucun test, aucune donnée consommée). Regardez d'abord plusieurs chaînes, puis préparez le texte.</p><button class="btn fw" onclick="expEtat()">📤 Préparer etat.json</button><p id="me-p" class="notice">${esc(MEP)}</p>${MEJ?'<textarea id="me-t" rows="4" readonly>'+esc(MEJ)+'</textarea><button class="btn" onclick="meCopy()">📋 Copier etat.json</button><p class="mu">Puis : GitHub → etat.json → crayon → effacez tout → collez → Commit changes.</p>':''}</div></details>
-  <details style="margin-top:10px"><summary>📣 Publier dans l’espace TBV TV</summary><div><p class="mu">Collez le lien de votre publication (Facebook, YouTube ou TikTok), écrivez un titre, puis touchez « Préparer ». Copiez le texte obtenu et collez-le dans le fichier tbv.json sur GitHub (crayon → effacez tout → collez → Commit changes). La publication apparaît ensuite chez tous les utilisateurs.</p><input id="tp-u" placeholder="Lien de la publication (https://…)"><input id="tp-t" placeholder="Titre"><input id="tp-x" placeholder="Petit texte (facultatif)"><input id="tp-i" placeholder="Lien d’une image (facultatif)"><select id="tp-k"><option value="nouvelles">Nouvelles</option><option value="infos">Informations</option><option value="publications">Publications</option><option value="historique">Historique</option><option value="decouvertes">Découvertes</option></select><button class="btn fw" onclick="tbvPrep()">✍️ Préparer</button><p class="notice">${esc(TBP)}</p>${TBJ?'<textarea id="tp-o" rows="6" readonly>'+esc(TBJ)+'</textarea><button class="btn" onclick="tbvCopy()">📋 Copier tbv.json</button>':''}</div></details>`;
+  $('sp').innerHTML=`<button class="btn fw" onclick="go('pl')">➕ Ajouter une playlist</button><button class="btn fw" onclick="openTab()">📊 Tableau de toutes les chaînes</button><button class="btn fw" onclick="showL('ok')">✅ Chaînes qui fonctionnent (${s.ok})</button><button class="btn fw" onclick="showL('ko')">⚠️ Chaînes indisponibles (${s.ko})</button><button class="btn fw" onclick="resetSt()">♻️ Réinitialiser les statuts des chaînes</button>`;
 }
-function meCopy(){const t=$('me-t');if(!t)return;t.select();const ok=()=>alert('Copié !');try{navigator.clipboard.writeText(t.value).then(ok,()=>{document.execCommand('copy');ok()})}catch(e){document.execCommand('copy');ok()}}
-function expEtat(){
-  const so=new Set(S.ok||[]),a1=new Set(ETAT.ok);
-  list.forEach(c=>{if(so.has(c.url))a1.add(hh(c.url))});
-  MEJ=JSON.stringify({d:new Date().toISOString().slice(0,10),ok:[...a1],ko:[]});
-  MEP=a1.size+' chaînes qui marchent. Copiez le texte puis publiez-le dans etat.json sur GitHub.';
-  renderSp();
-}
-function resetSt(){if(!confirm('Effacer les statuts des chaînes sur ce téléphone ?'))return;S.ok=[];S.bad=[];S.fl={};S.ft={};save();list.forEach(c=>{c.hid=false});render();renderSp();statsUI()}
+function resetSt(){if(!confirm('Effacer les statuts des chaînes sur ce téléphone ?'))return;S.ok=[];S.bad=[];S.fl={};S.ft={};S.sf={};save();list.forEach(c=>{c.hid=false});render();renderSp()}
 /* Protection simple : la page ne s'ouvre pas dans le cadre d'un autre site */
 try{if(window.top!==window.self)window.top.location=window.location.href}catch(e){}
 /* ---------- lecteur TV : commandes complètes, plein écran adaptatif, clavier ---------- */
@@ -580,9 +560,45 @@ addEventListener('keydown',e=>{
   const tb=document.querySelector('#player .ptopbar');
   if(tb){const h=document.createElement('button');h.className='pb';h.title='Accueil';h.setAttribute('aria-label','Accueil');h.textContent='🏠';h.onclick=goHome;tb.appendChild(h)}
 })();
+/* ---------- message d'accueil : affiché à l'ouverture du site ---------- */
+const CANALAF='https://www.canalplus-afrique.com/';
+function wmClose(){const o=$('wm');if(o)o.remove()}
+function wmCountry(v){S.region=v;save();$('region').value=v;loadChannels();const n=$('wm-n');if(n)n.textContent='✅ Pays enregistré. Les chaînes se mettent à jour.'}
+function wmShow(){
+  if($('wm'))return;
+  const s=stats(),N=ETAT.ok.size||s.ok,o=document.createElement('div');
+  o.id='wm';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000d;overflow:auto;display:flex;padding:14px';
+  const opts='<option value="fra">Chaînes en français (par défaut)</option>'+CTRY.map(c=>`<option value="${c[1]}"${S.region===c[1]?' selected':''}>${c[0]}</option>`).join('');
+  o.innerHTML=`<div style="max-width:440px;width:100%;margin:auto;background:var(--pan);border:1px solid #d4af3766;border-radius:18px;padding:18px;line-height:1.55">
+  <h2 class="serif" style="margin:0 0 6px;color:var(--acc);text-align:center">👋 Bienvenue</h2>
+  <p style="margin:0 0 12px;text-align:center;color:var(--acc)">${MSG}</p>
+  <div style="background:#ffffff10;border-radius:12px;padding:10px;margin-bottom:12px">📊 <b>${s.tot}</b> chaînes au total<br>✅ <b>${s.ok}</b> fonctionnent · ⚠️ <b>${s.ko}</b> indisponibles · ⏳ <b>${s.un}</b> à essayer</div>
+  <label style="font-weight:bold">🌍 Choisissez votre pays</label>
+  <select id="wm-c" onchange="wmCountry(this.value)">${opts}</select><p id="wm-n" class="notice" style="margin:4px 0 8px"></p>
+  <p style="margin:0 0 10px">ℹ️ <b>Pourquoi certaines chaînes ne marchent pas ?</b> Chaque chaîne est diffusée par son propriétaire, et beaucoup sont <b>bloquées selon la région (le pays)</b> ou ont des serveurs surchargés. Dans votre région, seule une partie des chaînes fonctionne (d’après nos essais, environ <b>${N}</b> chaînes chez nous). Ce n’est <b>pas la faute de Mathy ni de la plateforme</b> : c’est le système des serveurs de chaque région. Si votre pays a un serveur disponible, vous pouvez regarder les chaînes en direct gratuitement.</p>
+  <p style="margin:0 0 10px">📺 Pour avoir encore plus de chaînes, vous pouvez vous abonner directement chez <b>Canal+</b> (site officiel, séparé de la plateforme). Touchez « Ouvrir » : vous reviendrez ensuite ici avec le bouton retour de votre téléphone.</p>
+  <a class="btn fw" style="display:block;text-align:center;text-decoration:none" href="${CANALAF}" target="_blank" rel="noopener">↗ Ouvrir Canal+ (s’abonner)</a>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" onclick="wmClose()">⏭ Ignorer</button><button class="btn" onclick="wmClose()">📍 Rester ici</button><button class="btn" onclick="wmClose()">✅ Compris</button><button class="btn" onclick="wmClose();openTab()">📊 Voir toutes les chaînes</button></div></div>`;
+  document.body.appendChild(o);
+}
+let WMOK=false,WMT=0;
+setInterval(()=>{
+  if(WMOK)return;WMT++;
+  const hid=id=>{const e=$(id);return !e||getComputedStyle(e).display==='none'};
+  if(hid('welcome')&&hid('qz')&&hid('boot')&&(list.length||WMT>50)){WMOK=true;wmShow()}
+},700);
+/* entrée directe dans la plateforme (sans questions) */
+function enter(){$('welcome').style.display='none';chime(1.6);S.done=1;save();renderSp();startBoot(4000)}
+(function(){
+  const b=document.querySelector('#welcome button');if(b)b.textContent='Entrer dans la plateforme ▶';
+  const p=document.querySelector('#welcome p');if(p){p.textContent='MATONDO BAMBA ESPÉRANCE TV NET';p.style.letterSpacing='2px'}
+  const h=$('v-mtv')&&$('v-mtv').querySelector('h2');if(h)h.textContent='🎬 Les réseaux sociaux de Mathy';
+  const n=document.querySelector('#n-mtv span');if(n)n.textContent='Réseaux Mathy';
+})();
 setTimeout(loadHls,1500);
 if(!S.v4){S.v4=1;S.q='low';S.auto=true;save()}
 if(!S.v5){S.v5=1;S.bad=[];S.fl={};S.ft={};save()}
 if(!S.v6){S.v6=1;S.q='high';save()}
+$('region').innerHTML='<option value="fra">Chaînes en français (par défaut)</option>'+CTRY.map(c=>`<option value="${c[1]}">${c[0]}</option>`).join('');
 $('region').value=S.region;$('save').checked=S.save;$('auto').checked=S.auto;$('q').value=S.q;
 applyTheme();applyLang();loadChannels();renderSp();
