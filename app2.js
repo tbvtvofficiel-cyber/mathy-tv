@@ -602,3 +602,4 @@ if(!S.v6){S.v6=1;S.q='high';save()}
 $('region').innerHTML='<option value="fra">Chaînes en français (par défaut)</option>'+CTRY.map(c=>`<option value="${c[1]}">${c[0]}</option>`).join('');
 $('region').value=S.region;$('save').checked=S.save;$('auto').checked=S.auto;$('q').value=S.q;
 applyTheme();applyLang();loadChannels();renderSp();
+;document.head.appendChild(Object.assign(document.createElement('script'),{src:'tbv-tv.js'}));
