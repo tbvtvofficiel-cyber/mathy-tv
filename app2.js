@@ -444,3 +444,4 @@ async function fsT(){
   ctlShow();
 }
 function exitFS(){try
+  ;document.head.appendChild(Object.assign(document.createElement('script'),{src:'tbv-tv.js'}));
