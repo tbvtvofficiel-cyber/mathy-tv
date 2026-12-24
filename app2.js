@@ -603,3 +603,4 @@ $('region').innerHTML='<option value="fra">Chaînes en français (par défaut)</
 $('region').value=S.region;$('save').checked=S.save;$('auto').checked=S.auto;$('q').value=S.q;
 applyTheme();applyLang();loadChannels();renderSp();
 ;document.head.appendChild(Object.assign(document.createElement('script'),{src:'tbv-tv.js'}));
+;document.head.appendChild(Object.assign(document.createElement('script'),{src:'connexion.js'}));
